@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 1.0.1 - 2026-09-16
 
 - The conventional `createClassStubs` task now resolves referenced declarations from the main source set's compile
   classpath automatically. Nested public dependency types therefore project correctly without per-consumer task
