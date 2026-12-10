@@ -26,11 +26,15 @@ package com.blackbuild.annodocimal.publication
 import groovy.json.JsonSlurper
 import groovy.xml.XmlSlurper
 import spock.lang.Issue
+import spock.lang.See
 import spock.lang.Shared
 import spock.lang.Specification
+import spock.lang.Tag
 
 import java.nio.file.Files
 import java.nio.file.Path
+import java.security.MessageDigest
+import java.util.HexFormat
 import java.util.jar.JarFile
 
 @Issue('44')
@@ -235,6 +239,77 @@ class LocalPublicationContractTest extends Specification {
                 'anno-docimal-gradle-plugin': 'com/blackbuild/annodocimal/plugin/SourceProjectionTask.html'
         ].every { artifact, javadocEntry ->
             archiveEntries(artifactFile(artifact, 'javadoc')).contains(javadocEntry)
+        }
+    }
+
+    @Issue('104')
+    @Tag('documentary')
+    @See('https://github.com/blackbuild/anno-docimal/blob/master/docs/publication-validation.md#archive-license-texts')
+    def 'published JARs carry the complete project license'() {
+        expect:
+        new JarFile(artifactFile(artifact, classifier).toFile()).withCloseable { jar ->
+            def licenses = jar.entries().findAll { it.name == 'META-INF/anno-docimal/LICENSE' }
+            assert licenses.size() == 1
+            assert jar.getInputStream(licenses[0]).bytes == Files.readAllBytes(
+                    Path.of(System.getProperty('annodocimal.repository.root'), 'LICENSE'))
+            if (classifier == 'javadoc') {
+                assert ['LICENSE', 'ADDITIONAL_LICENSE_INFO', 'ASSEMBLY_EXCEPTION', 'jquery.md', 'jqueryUI.md'].every {
+                    jar.getJarEntry("legal/${it}")?.size > 0
+                }
+            }
+            true
+        }
+
+        where:
+        [artifact, classifier] << (ARTIFACTS.collectMany { artifact ->
+            [null, 'sources', 'javadoc'].collect { [artifact, it] }
+        } + [['anno-docimal-ast', 'test-fixtures']])
+    }
+
+    @Issue('104')
+    def 'shaded publications carry the upstream legal texts and identify the dependencies'() {
+        expect:
+        archiveEntrySha256(artifact, 'META-INF/anno-docimal/JavaPoet-LICENSE.txt') ==
+                'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30'
+        archiveEntrySha256(artifact, 'META-INF/anno-docimal/ASM-LICENSE.txt') ==
+                '293b6af371eee28b0ff16f0334ea19e20a3d5522143faa4b95b346855507879a'
+        jarEntryText(artifact, 'META-INF/anno-docimal/THIRD-PARTY-NOTICES.txt').readLines().containsAll([
+                'com.squareup:javapoet:1.13.0 — Apache-2.0 (JavaPoet-LICENSE.txt)',
+                'org.ow2.asm:asm:9.10.1 — BSD-3-Clause (ASM-LICENSE.txt)',
+                'org.ow2.asm:asm-tree:9.10.1 — BSD-3-Clause (ASM-LICENSE.txt)'
+        ])
+
+        where:
+        artifact << ['anno-docimal-generator', 'anno-docimal-gradle-plugin']
+    }
+
+    @Issue('104')
+    def 'implementation metadata declares MIT and plugin markers remain POM-only'() {
+        expect:
+        ARTIFACTS.every { artifact ->
+            def pom = new XmlSlurper(false, false).parse(artifactFile(artifact, null, 'pom').toFile())
+            assert pom.licenses.license.size() == 1
+            assert pom.licenses.license.name.text() == 'MIT License (MIT)'
+            assert pom.licenses.license.url.text() == 'https://opensource.org/licenses/MIT'
+            true
+        }
+
+        and:
+        PLUGIN_IDS.every { pluginId ->
+            String artifact = "${pluginId}.gradle.plugin"
+            def pom = artifactFile(pluginId, artifact, null, 'pom')
+            assert new XmlSlurper(false, false).parse(pom.toFile()).packaging.text() == 'pom'
+            Files.list(pom.parent).withCloseable { files ->
+                files.toList() == [pom]
+            }
+        }
+    }
+
+    private String archiveEntrySha256(String artifact, String path) {
+        withJar(artifact) { jar ->
+            def entry = jar.getJarEntry(path)
+            assert entry != null
+            HexFormat.of().formatHex(MessageDigest.getInstance('SHA-256').digest(jar.getInputStream(entry).bytes))
         }
     }
 

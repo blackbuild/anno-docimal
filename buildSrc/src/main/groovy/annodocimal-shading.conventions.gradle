@@ -1,0 +1,54 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import com.github.jengelman.gradle.plugins.shadow.transformers.CacheableTransformer
+import com.github.jengelman.gradle.plugins.shadow.transformers.Transformer
+import com.github.jengelman.gradle.plugins.shadow.transformers.TransformerContext
+import org.apache.tools.zip.ZipEntry
+import org.apache.tools.zip.ZipOutputStream
+import org.gradle.api.file.FileTreeElement
+
+plugins {
+    id 'com.gradleup.shadow'
+}
+
+tasks.named('shadowJar', ShadowJar) {
+    transform(ShadedLegalResources)
+}
+
+@CacheableTransformer
+class ShadedLegalResources implements Transformer {
+    private final Map<String, ByteArrayOutputStream> resources = new TreeMap<>()
+
+    @Override
+    boolean canTransformResource(FileTreeElement element) {
+        def path = element.relativePath
+        !path.pathString.startsWith('META-INF/anno-docimal/') &&
+                !path.lastName.endsWith('.class') &&
+                path.lastName ==~ /(?i)(licen[cs]es?|notices?|copying|copyright|third[-_. ]party[-_. ](?:notices?|licen[cs]es?))(?:[-_.].*)?/
+    }
+
+    @Override
+    void transform(TransformerContext context) {
+        def contents = resources.computeIfAbsent(context.path) { new ByteArrayOutputStream() }
+        if (contents.size() > 0) {
+            contents.write('\n'.getBytes('UTF-8'))
+        }
+        context.is.transferTo(contents)
+    }
+
+    @Override
+    boolean hasTransformedResource() {
+        !resources.isEmpty()
+    }
+
+    @Override
+    void modifyOutputStream(ZipOutputStream output, boolean preserveFileTimestamps) {
+        resources.each { path, contents ->
+            def entry = new ZipEntry(path)
+            entry.time = TransformerContext.getEntryTimestamp(preserveFileTimestamps, entry.time)
+            output.putNextEntry(entry)
+            contents.writeTo(output)
+            output.closeEntry()
+        }
+        resources.clear()
+    }
+}

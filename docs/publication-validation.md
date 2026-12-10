@@ -51,6 +51,34 @@ release workflow selects that sentinel only after its unprivileged preflight map
 separate `annodocimal-release-rc` or `annodocimal-release-final` environment. It does not authorize a tag, GitHub
 Release, or Pages mutation; those remain ordered external steps in [the #45 runbook](../RELEASING.md).
 
+## Archive license texts
+
+Every published main, sources, Javadoc, and test-fixtures JAR contains the root MIT license at
+`META-INF/anno-docimal/LICENSE`. To verify a staged or downloaded JAR against the root license from its source revision:
+
+```shell
+unzip -p "$jar" META-INF/anno-docimal/LICENSE | cmp LICENSE -
+```
+
+The Javadoc JARs also contain the JDK's OpenJDK and jQuery legal files under `legal/`. The generator and Gradle plugin
+main JARs additionally contain `JavaPoet-LICENSE.txt`, `ASM-LICENSE.txt`, and `THIRD-PARTY-NOTICES.txt` under
+`META-INF/anno-docimal/`. The notice identifies JavaPoet, ASM, and ASM Tree. When shaded dependencies contribute
+license or notice resources with the same archive path, their contents are combined at that path. The current upstream
+binary JARs contain no standalone license or notice entries. The bundled texts come from the tagged
+[JavaPoet 1.13.0 license](https://github.com/square/javapoet/blob/javapoet-1.13.0/LICENSE.txt) and
+[ASM 9.10.1 license](https://gitlab.ow2.org/asm/asm/-/blob/ASM_9_10_1/LICENSE.txt). Recheck the license texts,
+attribution, and any upstream notice files when updating these dependencies.
+
+The staged archive example is exercised by `LocalPublicationContractTest.published JARs carry the complete project
+license` for [issue #104](https://github.com/blackbuild/anno-docimal/issues/104). The audit also checks the shaded
+license and notice contents, the MIT declaration in all six implementation POMs, and both POM-only plugin markers.
+
+For the 1.0.2 release, run the publication audit against the exact release build and check the same entries in the
+release's staged archives. After propagation, download the six main, six sources, six Javadoc, and AST test-fixtures
+JARs from Maven Central and check their license entries against the staged release. Fetch the Gradle plugin
+implementation JAR through the Plugin Portal and compare its SHA-256 with Central's copy. Retain the archive,
+POM, and marker checks with the release evidence before completing #104.
+
 ## Authorized public RC validation
 
 After one exact immutable RC version has been explicitly authorized and published to the public repositories, validate

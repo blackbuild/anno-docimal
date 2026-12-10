@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- Published JARs include AnnoDocimal's MIT license. The shaded generator and Gradle plugin JARs also include the
+  JavaPoet and ASM license texts and attribution. See [issue #104](https://github.com/blackbuild/anno-docimal/issues/104).
+
 ## 1.0.1 - 2026-09-16
 
 - The conventional `createClassStubs` task now resolves referenced declarations from the main source set's compile
