@@ -124,7 +124,8 @@ public class ProjectionFixture {
                         @param key$Suffix the suffix key
                           kept continuation with $S
                         @param $key the key
-                        @param $keyExtra stale dollar name
+                        @param
+                          $keyExtra stale dollar name
                           @return costs $5
                         @see DollarFixture
                         """)

@@ -380,7 +380,7 @@ class JavaPoetClassVisitor extends ClassVisitor {
             }
 
             private static final Pattern PARAM_TAG = Pattern.compile(
-                    "(?ms)^\\h*@param\\h+(\\p{javaJavaIdentifierStart}\\p{javaJavaIdentifierPart}*)"
+                    "(?ms)^\\h*@param\\s+(\\p{javaJavaIdentifierStart}\\p{javaJavaIdentifierPart}*)"
                             + "(?=\\s|$).*?(?=^\\h*@\\p{javaJavaIdentifierStart}|\\z)");
 
             private String filterParams(String rawJavadoc) {
