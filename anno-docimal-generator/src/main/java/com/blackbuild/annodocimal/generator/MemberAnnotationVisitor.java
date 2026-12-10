@@ -240,11 +240,11 @@ final class MemberAnnotationVisitor {
         public void visitEnd() {
             if (javadocText == null) return;
             if (target instanceof MethodSpec.Builder methodBuilder) {
-                methodBuilder.addJavadoc(javadocText);
+                methodBuilder.addJavadoc("$L", javadocText);
             } else if (target instanceof FieldSpec.Builder fieldBuilder) {
-                fieldBuilder.addJavadoc(javadocText);
+                fieldBuilder.addJavadoc("$L", javadocText);
             } else if (target instanceof TypeSpec.Builder typeBuilder) {
-                typeBuilder.addJavadoc(javadocText);
+                typeBuilder.addJavadoc("$L", javadocText);
             }
         }
 

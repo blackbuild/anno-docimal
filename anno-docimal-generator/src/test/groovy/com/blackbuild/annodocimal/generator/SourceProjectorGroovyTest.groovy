@@ -23,7 +23,37 @@
  */
 package com.blackbuild.annodocimal.generator
 
+import spock.lang.Issue
+
 class SourceProjectorGroovyTest extends ClassGeneratingTest {
+
+    @Issue("103")
+    def "projects Groovy method documentation for a dollar-sign parameter"() {
+        given:
+        createClass('''
+            package dummy
+            import com.blackbuild.annodocimal.annotations.AnnoDoc
+
+            class GroovyDollarFixture {
+                @AnnoDoc('Returns a value costing $5.\\n@param $key the key\\n@param key stale name\\n@return the selected value')
+                String select(String $key) { null }
+            }
+        ''')
+        def classFile = new File(outputDirectory, clazz.name.replace('.', '/') + '.class').toPath()
+
+        when:
+        String source = new SourceProjector(ProjectionPolicy.documentation()).projectToText(classFile)
+
+        then:
+        source.contains('''  /**
+   * Returns a value costing $5.
+   * @param $key the key
+   * @return the selected value
+   */
+  public String select(String $key) {
+    return null;
+  }''')
+    }
 
     def "Groovy runtime scaffolding is optional while generated language APIs remain visible"() {
         given:
