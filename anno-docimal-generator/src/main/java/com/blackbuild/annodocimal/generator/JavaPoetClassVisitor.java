@@ -365,7 +365,7 @@ class JavaPoetClassVisitor extends ClassVisitor {
                     selectedDocumentation = documentationForGroovyPropertyAccessor(name, methodType);
                 }
                 if (selectedDocumentation != null) {
-                    methodBuilder.addJavadoc(filterParams(selectedDocumentation));
+                    methodBuilder.addJavadoc("$L", filterParams(selectedDocumentation));
                 }
 
                 boolean requiresReturn = !CONSTRUCTOR_NAME.equals(name)
@@ -379,31 +379,20 @@ class JavaPoetClassVisitor extends ClassVisitor {
                 typeBuilder.addMethod(methodBuilder.build());
             }
 
-            private static final Pattern PARAM_PATTERN = Pattern.compile("(?m)^\\s*@param\\s+(\\w+)\\s*");
+            private static final Pattern PARAM_TAG = Pattern.compile(
+                    "(?ms)^\\h*@param\\h+(\\p{javaJavaIdentifierStart}\\p{javaJavaIdentifierPart}*)"
+                            + "(?=\\s|$).*?(?=^\\h*@\\p{javaJavaIdentifierStart}|\\z)");
 
             private String filterParams(String rawJavadoc) {
-                if (methodBuilder.parameters.isEmpty() && !rawJavadoc.contains("@param"))
-                    return rawJavadoc;
-
                 if (parameterTypes.size() > argumentNames.size())
-                    // method has more parameters than arguments, or we have missing 'parameters' option in compiler (or Groovy 2.4)
+                    // Keep the original tags when the compiler did not supply all parameter names.
                     return rawJavadoc;
 
-                List<String> argumentNames = methodBuilder.parameters.stream().map(p -> p.name).toList();
-
-                Set<String> names = PARAM_PATTERN.matcher(rawJavadoc)
-                        .results()
-                        .map(match -> match.group(1))
+                Set<String> projectedNames = methodBuilder.parameters.stream()
+                        .map(parameter -> parameter.name)
                         .collect(toSet());
-
-                argumentNames.forEach(names::remove);
-
-                if (names.isEmpty())
-                    // all params point to actual arguments
-                    return rawJavadoc;
-
-                Pattern badParams = Pattern.compile("(?sm)^\\s*@param\\s+(" + String.join("|", names) + ").*?(?=(^@\\w+|$))");
-                return badParams.matcher(rawJavadoc).replaceAll("");
+                return PARAM_TAG.matcher(rawJavadoc).replaceAll(tag ->
+                        projectedNames.contains(tag.group(1)) ? Matcher.quoteReplacement(tag.group()) : "");
             }
 
         };
@@ -420,7 +409,7 @@ class JavaPoetClassVisitor extends ClassVisitor {
     @Override
     public void visitEnd() {
         String selectedDocumentation = typeDocumentation.selected();
-        if (selectedDocumentation != null) typeBuilder.addJavadoc(selectedDocumentation);
+        if (selectedDocumentation != null) typeBuilder.addJavadoc("$L", selectedDocumentation);
         type = typeBuilder.build();
         if (recordDeclaration) {
             recordShapes.add(new RecordShape(className.simpleName(), List.copyOf(recordComponents)));
@@ -610,9 +599,9 @@ class JavaPoetClassVisitor extends ClassVisitor {
 
     private static void addSelectedDocumentation(
             MemberAnnotationVisitor.DocumentationCarrierSelection documentation,
-            Consumer<String> target) {
+            Consumer<CodeBlock> target) {
         String selectedDocumentation = documentation.selected();
-        if (selectedDocumentation != null) target.accept(selectedDocumentation);
+        if (selectedDocumentation != null) target.accept(CodeBlock.of("$L", selectedDocumentation));
     }
 
     private int typeAccess() {
