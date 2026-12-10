@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 1.0.2 (unreleased)
 
 - Published JARs include AnnoDocimal's MIT license. The shaded generator and Gradle plugin JARs also include the
   JavaPoet and ASM license texts and attribution. See [issue #104](https://github.com/blackbuild/anno-docimal/issues/104).
