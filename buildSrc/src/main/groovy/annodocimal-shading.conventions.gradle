@@ -1,0 +1,62 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import com.github.jengelman.gradle.plugins.shadow.transformers.CacheableTransformer
+import com.github.jengelman.gradle.plugins.shadow.transformers.Transformer
+import com.github.jengelman.gradle.plugins.shadow.transformers.TransformerContext
+import org.apache.tools.zip.ZipEntry
+import org.apache.tools.zip.ZipOutputStream
+import org.gradle.api.file.FileTreeElement
+
+import java.security.MessageDigest
+import java.util.HexFormat
+
+plugins {
+    id 'com.gradleup.shadow'
+}
+
+tasks.named('shadowJar', ShadowJar) {
+    transform(ShadedLegalResources)
+}
+
+@CacheableTransformer
+class ShadedLegalResources implements Transformer {
+    private static final String LEGAL_NAME =
+            /(?i)(licen[cs]es?|notices?|copying|copyright|third[-_. ]party[-_. ](?:notices?|licen[cs]es?))/
+    private final Map<String, Map<String, byte[]>> resources = new TreeMap<>()
+
+    @Override
+    boolean canTransformResource(FileTreeElement element) {
+        def path = element.relativePath
+        !path.pathString.startsWith('META-INF/anno-docimal/') &&
+                !path.lastName.endsWith('.class') &&
+                (path.lastName ==~ /${LEGAL_NAME}(?:[-_.].*)?/ ||
+                        path.segments.any { it ==~ /(?i)legal|${LEGAL_NAME}/ })
+    }
+
+    @Override
+    void transform(TransformerContext context) {
+        byte[] content = context.is.bytes
+        String digest = HexFormat.of().formatHex(MessageDigest.getInstance('SHA-256').digest(content))
+        resources.computeIfAbsent(context.path) { new LinkedHashMap<>() }.putIfAbsent(digest, content)
+    }
+
+    @Override
+    boolean hasTransformedResource() {
+        !resources.isEmpty()
+    }
+
+    @Override
+    void modifyOutputStream(ZipOutputStream output, boolean preserveFileTimestamps) {
+        resources.each { path, copies ->
+            copies.entrySet().eachWithIndex { copy, index ->
+                // Preserve both documents if the original path is already occupied.
+                String entryPath = index == 0 ? path : "META-INF/anno-docimal/shaded-legal/${copy.key}/${path}"
+                def entry = new ZipEntry(entryPath)
+                entry.time = TransformerContext.getEntryTimestamp(preserveFileTimestamps, entry.time)
+                output.putNextEntry(entry)
+                output.write(copy.value)
+                output.closeEntry()
+            }
+        }
+        resources.clear()
+    }
+}

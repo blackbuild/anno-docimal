@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Published JARs include AnnoDocimal's MIT license. The shaded generator and Gradle plugin JARs also include the
+  JavaPoet and ASM license texts and attribution. See [issue #104](https://github.com/blackbuild/anno-docimal/issues/104).
+
 - Source projection preserves literal dollar signs in Javadoc. When parameter names are available in bytecode, projected
   `@param` tags are matched by exact name, including names such as `$key` and `key$Suffix`.
   See [issue #103](https://github.com/blackbuild/anno-docimal/issues/103).

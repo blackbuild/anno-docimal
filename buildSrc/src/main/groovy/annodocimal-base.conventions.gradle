@@ -1,3 +1,5 @@
+import org.gradle.jvm.tasks.Jar
+
 plugins {
     id "java-library"
     id 'groovy'
@@ -14,6 +16,14 @@ java {
     }
     withJavadocJar()
     withSourcesJar()
+}
+
+tasks.withType(Jar).configureEach {
+    if (name != 'shadowJar') {
+        from(rootProject.file('LICENSE')) {
+            into 'META-INF/anno-docimal'
+        }
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {

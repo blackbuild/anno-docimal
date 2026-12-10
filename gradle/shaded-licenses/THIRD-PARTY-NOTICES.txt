@@ -1,0 +1,7 @@
+These dependencies are bundled in the AnnoDocimal generator and Gradle plugin JARs.
+
+com.squareup:javapoet:1.13.0 — Apache-2.0 (JavaPoet-LICENSE.txt)
+Copyright (C) 2015 Square, Inc.
+
+org.ow2.asm:asm:9.10.1 — BSD-3-Clause (ASM-LICENSE.txt)
+org.ow2.asm:asm-tree:9.10.1 — BSD-3-Clause (ASM-LICENSE.txt)

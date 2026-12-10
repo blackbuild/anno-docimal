@@ -1,9 +1,11 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+
 plugins {
     id "annodocimal-base.conventions"
     id "annodocimal-jacoco.conventions"
     id 'com.gradle.plugin-publish'
     id 'java-gradle-plugin'
-    id 'com.gradleup.shadow' version '8.3.4'
+    id 'annodocimal-shading.conventions'
 }
 
 description "AnnoDocimal source-projection Gradle plugins"
@@ -56,7 +58,8 @@ test {
     }
 }
 
-tasks.named('shadowJar', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+tasks.named('shadowJar', ShadowJar) {
+    // The embedded generator JAR already carries the project and shaded dependency licenses.
     archiveClassifier.set('')
     dependencies {
         exclude(dependency('org.jspecify:jspecify:.*'))
