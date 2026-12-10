@@ -275,6 +275,7 @@ class LocalPublicationContractTest extends Specification {
                 '293b6af371eee28b0ff16f0334ea19e20a3d5522143faa4b95b346855507879a'
         jarEntryText(artifact, 'META-INF/anno-docimal/THIRD-PARTY-NOTICES.txt').readLines().containsAll([
                 'com.squareup:javapoet:1.13.0 — Apache-2.0 (JavaPoet-LICENSE.txt)',
+                'Copyright (C) 2015 Square, Inc.',
                 'org.ow2.asm:asm:9.10.1 — BSD-3-Clause (ASM-LICENSE.txt)',
                 'org.ow2.asm:asm-tree:9.10.1 — BSD-3-Clause (ASM-LICENSE.txt)'
         ])

@@ -41,8 +41,10 @@ class AnnodocimalShadingConventionTest extends Specification {
         def secondNotice = 'Notice from the second bundled dependency'
         def firstLicense = 'License from the first bundled dependency'
         def secondLicense = 'License from the second bundled dependency'
-        writeJar('first.jar', ['META-INF/NOTICE.txt': firstNotice, 'LICENSE': firstLicense])
-        writeJar('second.jar', ['META-INF/NOTICE.txt': secondNotice, 'META-INF/LICENSE': secondLicense])
+        def noticePath = 'META-INF/NOTICE.txt'
+        def licensePath = 'META-INF/licenses/Apache-2.0.txt'
+        writeJar('first.jar', [(noticePath): firstNotice, (licensePath): firstLicense, 'COPYING': firstLicense])
+        writeJar('second.jar', [(noticePath): secondNotice, (licensePath): secondLicense])
         new File(projectDir, 'settings.gradle').text = "rootProject.name = 'legal-resources'"
         new File(projectDir, 'build.gradle').text = '''
 plugins {
@@ -61,12 +63,9 @@ dependencies {
 
         then:
         new JarFile(new File(projectDir, 'build/libs/legal-resources-all.jar')).withCloseable { jar ->
-            def notices = jar.entries().findAll { it.name == 'META-INF/NOTICE.txt' }
-            assert notices.size() == 1
-            assert jar.getInputStream(notices[0]).getText('UTF-8').readLines().toSet() ==
-                    [firstNotice, secondNotice] as Set
-            assert entryText(jar, 'LICENSE') == firstLicense
-            assert entryText(jar, 'META-INF/LICENSE') == secondLicense
+            assert copiesOf(jar, noticePath) == [firstNotice, secondNotice] as Set
+            assert copiesOf(jar, licensePath) == [firstLicense, secondLicense] as Set
+            assert entryText(jar, 'COPYING') == firstLicense
             true
         }
     }
@@ -83,5 +82,14 @@ dependencies {
 
     private static String entryText(JarFile jar, String path) {
         jar.getInputStream(jar.getJarEntry(path)).getText('UTF-8')
+    }
+
+    private static Set<String> copiesOf(JarFile jar, String path) {
+        def entries = jar.entries().findAll {
+            it.name == path || (it.name.startsWith('META-INF/anno-docimal/shaded-legal/') && it.name.endsWith("/$path"))
+        }
+        assert entries.size() == 2
+        assert entries.count { it.name == path } == 1
+        entries.collect { jar.getInputStream(it).getText('UTF-8') } as Set
     }
 }

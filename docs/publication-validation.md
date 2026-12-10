@@ -63,7 +63,8 @@ unzip -p "$jar" META-INF/anno-docimal/LICENSE | cmp LICENSE -
 The Javadoc JARs also contain the JDK's OpenJDK and jQuery legal files under `legal/`. The generator and Gradle plugin
 main JARs additionally contain `JavaPoet-LICENSE.txt`, `ASM-LICENSE.txt`, and `THIRD-PARTY-NOTICES.txt` under
 `META-INF/anno-docimal/`. The notice identifies JavaPoet, ASM, and ASM Tree. When shaded dependencies contribute
-license or notice resources with the same archive path, their contents are combined at that path. The current upstream
+different license or notice files at the same archive path, the first keeps its path and the other copies are stored
+intact under `META-INF/anno-docimal/shaded-legal/`, keyed by SHA-256 and original path. The current upstream
 binary JARs contain no standalone license or notice entries. The bundled texts come from the tagged
 [JavaPoet 1.13.0 license](https://github.com/square/javapoet/blob/javapoet-1.13.0/LICENSE.txt) and
 [ASM 9.10.1 license](https://gitlab.ow2.org/asm/asm/-/blob/ASM_9_10_1/LICENSE.txt). Recheck the license texts,
@@ -72,6 +73,11 @@ attribution, and any upstream notice files when updating these dependencies.
 The staged archive example is exercised by `LocalPublicationContractTest.published JARs carry the complete project
 license` for [issue #104](https://github.com/blackbuild/anno-docimal/issues/104). The audit also checks the shaded
 license and notice contents, the MIT declaration in all six implementation POMs, and both POM-only plugin markers.
+Run the separate build-logic test to verify that colliding upstream files survive shading:
+
+```shell
+./gradlew -p buildSrc test --tests AnnodocimalShadingConventionTest
+```
 
 For the 1.0.2 release, run the publication audit against the exact release build and check the same entries in the
 release's staged archives. After propagation, download the six main, six sources, six Javadoc, and AST test-fixtures

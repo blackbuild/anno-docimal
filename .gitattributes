@@ -1,1 +1,2 @@
 * text=auto
+gradle/shaded-licenses/*-LICENSE.txt text eol=lf
