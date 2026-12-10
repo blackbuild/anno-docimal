@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+- Source projection preserves literal dollar signs in Javadoc. When parameter names are available in bytecode, projected
+  `@param` tags are matched by exact name, including names such as `$key` and `key$Suffix`.
+  See [issue #103](https://github.com/blackbuild/anno-docimal/issues/103).
+
 ## 1.0.1 - 2026-09-16
 
 - The conventional `createClassStubs` task now resolves referenced declarations from the main source set's compile

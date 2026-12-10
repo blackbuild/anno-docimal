@@ -102,6 +102,104 @@ public class ProjectionFixture {
         unrelated.text == 'untouched'
     }
 
+    @Issue("103")
+    def "projects literal dollar signs and filters parameter tags by exact name"() {
+        given:
+        compile('''
+            package dummy;
+            import com.blackbuild.annodocimal.annotations.AnnoDoc;
+
+            @AnnoDoc("Type costs $5.")
+            public class DollarFixture {
+                @AnnoDoc("Field costs $$.")
+                public int cost;
+
+                @AnnoDoc("Constructs $N.\\n@param $key the key")
+                public DollarFixture(String $key) {}
+
+                @AnnoDoc("""
+                        Returns $L and $1L.
+                        @param key stale prefix
+                          stale continuation
+                        @param key$Suffix the suffix key
+                          kept continuation with $S
+                        @param $key the key
+                        @param
+                          $keyExtra stale dollar name
+                          @return costs $5
+                        @see DollarFixture
+                        """)
+                public String describe(String $key, String key$Suffix) { return ""; }
+
+                public enum Option {
+                    @AnnoDoc("Option costs $T.")
+                    STANDARD
+                }
+            }
+        ''')
+
+        when:
+        String source = new SourceProjector(ProjectionPolicy.documentation()).projectToText(file.toPath())
+
+        then:
+        source.contains('''/**
+ * Type costs $5.
+ */
+public class DollarFixture''')
+        source.contains('''  /**
+   * Field costs $$.
+   */
+  public int cost;''')
+        source.contains('''  /**
+   * Constructs $N.
+   * @param $key the key
+   */
+  public DollarFixture(String $key)''')
+        source.contains('''  /**
+   * Returns $L and $1L.
+   * @param key$Suffix the suffix key
+   *   kept continuation with $S
+   * @param $key the key
+   *   @return costs $5
+   * @see DollarFixture
+   */
+  public String describe(String $key, String key$Suffix)''')
+        source.contains('''    /**
+     * Option costs $T.
+     */
+    STANDARD''')
+
+        when:
+        compile(source)
+
+        then:
+        compilation.status() == Compilation.Status.SUCCESS
+    }
+
+    @Issue("103")
+    def "retains parameter documentation when bytecode has no parameter names"() {
+        given:
+        compiler = compiler.withOptions("-g:none")
+        compile('''
+            package dummy;
+            import com.blackbuild.annodocimal.annotations.AnnoDoc;
+
+            public class UnnamedParameterFixture {
+                @AnnoDoc("@param $key the key")
+                public void describe(String $key) {}
+            }
+        ''')
+
+        when:
+        String source = new SourceProjector(ProjectionPolicy.documentation()).projectToText(file.toPath())
+
+        then:
+        source.contains('''  /**
+   * @param $key the key
+   */
+  public void describe(String param0)''')
+    }
+
     def "documentation policy selects declarations and retains signature closure"() {
         given:
         compile('''

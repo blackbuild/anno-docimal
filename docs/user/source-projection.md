@@ -35,6 +35,10 @@ content is rendered as Javadoc, and neither carrier annotation is copied into th
 properties are compiler-model extraction resources rather than classfile annotations and are therefore outside a
 single-class-file projection input.
 
+Projection preserves literal dollar signs in the selected Javadoc. When the class file supplies parameter names,
+projection removes value-parameter tags whose names do not exactly match the projected declaration. Java names such
+as `$key` and `key$Suffix` match as written. When parameter names are missing, projection retains the original tags.
+
 For a captured Groovy property, projection carries the backing-field documentation to the accessor names recorded while
 Groovy's property model was available. An accessor's own documentation takes precedence. The association metadata has no
 documentation content and projection does not infer property documentation for arbitrary JavaBeans-shaped methods. See
